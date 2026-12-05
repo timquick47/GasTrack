@@ -22,7 +22,9 @@ struct GasTrackApp: App {
 struct Home: View {
     @ObservedObject var model: Model
     @ObservedObject var tracking: Tracking
-    @State private var email = "", password = "", joinCode = ""
+    @State private var email = ""
+    @State private var password = ""
+    @State private var joinCode = ""
     @State private var weekOffset = 0
     @State private var form: Editor?
     @State private var showSettings = false
@@ -209,8 +211,12 @@ struct EntryEditor: View {
     @ObservedObject var model: Model
     @ObservedObject var tracking: Tracking
     @Environment(\.dismiss) private var dismiss
-    @State private var day: Date, distance: String, rate: String, price: String
-    @State private var payment = "", note = ""
+    @State private var day: Date
+    @State private var distance: String
+    @State private var rate: String
+    @State private var price: String
+    @State private var payment = ""
+    @State private var note = ""
     @State private var discard = false
     @State private var entryID = UUID()
 

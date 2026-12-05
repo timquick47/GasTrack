@@ -5,7 +5,7 @@ import SwiftUI
 import UserNotifications
 
 @MainActor
-final class Tracking: NSObject, ObservableObject, CLLocationManagerDelegate {
+final class Tracking: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     static let shared = Tracking()
     @Published private(set) var drafts: [Trip] = []
     @Published private(set) var enabled = false
