@@ -7,6 +7,26 @@ struct Session: Codable {
     let refresh_token: String
     let expires_at: Double?
     let user: User
+
+    private enum CodingKeys: String, CodingKey {
+        case access_token, refresh_token, expires_at, expires_in, user
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy:CodingKeys.self)
+        access_token = try c.decode(String.self,forKey:.access_token)
+        refresh_token = try c.decode(String.self,forKey:.refresh_token)
+        user = try c.decode(User.self,forKey:.user)
+        let absolute = try c.decodeIfPresent(Double.self,forKey:.expires_at)
+        let duration = try c.decodeIfPresent(Double.self,forKey:.expires_in)
+        expires_at = absolute ?? duration.map { Date().timeIntervalSince1970 + $0 }
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy:CodingKeys.self)
+        try c.encode(access_token,forKey:.access_token)
+        try c.encode(refresh_token,forKey:.refresh_token)
+        try c.encode(user,forKey:.user)
+        try c.encodeIfPresent(expires_at,forKey:.expires_at)
+    }
 }
 
 struct Entry: Codable, Identifiable {

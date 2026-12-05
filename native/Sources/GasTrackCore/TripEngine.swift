@@ -20,6 +20,8 @@ public struct Trip: Codable, Identifiable, Equatable {
 }
 
 public struct TripEngine {
+    public static let drivingStartSpeed = 10.0 / 3.6
+    public static let movingTripSpeed = 2.2
     public struct Active: Codable {
         var id = UUID()
         var started: Date, lastMoving: Date, meters: Double
@@ -46,19 +48,19 @@ public struct TripEngine {
         // A long callback gap is not proof of parking. Close the stale aggregate,
         // then allow the next valid sequence to start a fresh candidate.
         if let run = active, fix.time.timeIntervalSince(run.lastMoving) >= parkingSeconds,
-           gap || speed < 1.4 {
-            if speed > 10.0/3.6 {
+           gap || speed < Self.movingTripSpeed {
+            if speed > Self.drivingStartSpeed {
                 candidate = Active(started: fix.time, lastMoving: fix.time, meters: 0)
             }
             return finish()
         }
         if var run = active {
-            if speed >= 1.4 {
+            if speed >= Self.movingTripSpeed {
                 run.lastMoving = fix.time
                 if segment >= 3 { run.meters += segment }
             }
             active = run
-        } else if speed > 10.0/3.6 {
+        } else if speed > Self.drivingStartSpeed {
             if var run = candidate {
                 run.lastMoving = fix.time
                 if segment >= 3 { run.meters += segment }

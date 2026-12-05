@@ -114,17 +114,17 @@ final class Tracking: NSObject, ObservableObject, CLLocationManagerDelegate {
                           lat:p.coordinate.latitude, lon:p.coordinate.longitude)
             if let trip = engine.accept(fix) { add(trip) }
             driving = engine.active != nil
-            if let speed = fix.speed, speed > 10.0/3.6 {
+            if let speed = fix.speed, speed > TripEngine.drivingStartSpeed {
                 location.desiredAccuracy = kCLLocationAccuracyBest
                 newestMoving = p.timestamp
             }
             if driving {
                 location.desiredAccuracy = kCLLocationAccuracyBest
-                if let speed = fix.speed, speed >= 1.4 {
+                if let speed = fix.speed, speed >= TripEngine.movingTripSpeed {
                     newestMoving = p.timestamp
                     stationaryTimer?.invalidate()
                     stationaryTimer = nil
-                } else if let speed = fix.speed, speed < 1.4, stationaryTimer == nil {
+                } else if let speed = fix.speed, speed < TripEngine.movingTripSpeed, stationaryTimer == nil {
                     let wait = max(5, engine.parkingSeconds - p.timestamp.timeIntervalSince(newestMoving ?? p.timestamp))
                     stationaryTimer = Timer.scheduledTimer(withTimeInterval:wait, repeats:false) { [weak self] _ in
                         Task { @MainActor in self?.finishStationary() }

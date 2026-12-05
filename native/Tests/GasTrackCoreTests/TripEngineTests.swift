@@ -23,6 +23,15 @@ final class TripEngineTests: XCTestCase {
         for i in 31...50 { XCTAssertNil(e.accept(fix(Double(i), Double(i*12), speed: 12, accuracy: 90))) }
         XCTAssertNil(e.active)
     }
+    func testWalkingAwayDoesNotAddDistance() throws {
+        var e = TripEngine()
+        for i in [0,5,10,15] { _ = e.accept(fix(Double(i), Double(i*10), speed:10)) }
+        for i in stride(from:20, to:195, by:5) {
+            XCTAssertNil(e.accept(fix(Double(i), 150 + Double(i-15)*1.7, speed:1.7)))
+        }
+        let t = try XCTUnwrap(e.accept(fix(195, 456, speed:0)))
+        XCTAssertEqual(t.meters, 150, accuracy:1)
+    }
     func testGapsAreNotCountedAsDrivenDistance() throws {
         var e = TripEngine()
         for i in [0,5,10,15] { _ = e.accept(fix(Double(i), Double(i*10), speed: 10)) }
