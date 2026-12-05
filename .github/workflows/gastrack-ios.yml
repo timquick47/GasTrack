@@ -23,7 +23,7 @@ jobs:
       - run: brew install xcodegen && xcodegen generate
       - run: xcodebuild -project GasTrack.xcodeproj -scheme GasTrack -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/gastrack-build CODE_SIGNING_ALLOWED=NO build
       - name: Package unsigned iPhone trial build
-        if: github.ref == 'refs/heads/native-ios'
+        if: github.ref == 'refs/heads/native-ios' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'native-ios')
         run: |
           set -euo pipefail
           xcodebuild -project GasTrack.xcodeproj -scheme GasTrack -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/gastrack-iphone CODE_SIGNING_ALLOWED=NO build
@@ -38,7 +38,7 @@ jobs:
           unzip -tq GasTrack-iPhone-Trial.ipa
           shasum -a 256 GasTrack-iPhone-Trial.ipa
       - name: Save private iPhone trial build
-        if: github.ref == 'refs/heads/native-ios'
+        if: github.ref == 'refs/heads/native-ios' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'native-ios')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: GasTrack-iPhone-Trial
