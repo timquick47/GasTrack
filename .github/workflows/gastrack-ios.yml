@@ -29,8 +29,23 @@ jobs:
           xcodebuild -project GasTrack.xcodeproj -scheme GasTrack -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/gastrack-iphone CODE_SIGNING_ALLOWED=NO build
           app=/tmp/gastrack-iphone/Build/Products/Release-iphoneos/GasTrack.app
           test -x "$app/GasTrack"
-          lipo -verify_arch arm64 "$app/GasTrack"
-          xcrun vtool -show-build "$app/GasTrack" | grep -E 'platform +IOS$'
+          lipo "$app/GasTrack" -verify_arch arm64
+          xcrun vtool -show-build "$app/GasTrack" | grep -Ei 'platform[[:space:]]+IOS[[:space:]]*
+          mkdir -p /tmp/gastrack-package/Payload
+          ditto "$app" /tmp/gastrack-package/Payload/GasTrack.app
+          cd /tmp/gastrack-package
+          zip -qry GasTrack-iPhone-Trial.ipa Payload
+          unzip -tq GasTrack-iPhone-Trial.ipa
+          shasum -a 256 GasTrack-iPhone-Trial.ipa
+      - name: Save private iPhone trial build
+        if: github.ref == 'refs/heads/native-ios' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'native-ios')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: GasTrack-iPhone-Trial
+          path: /tmp/gastrack-package/GasTrack-iPhone-Trial.ipa
+          if-no-files-found: error
+          retention-days: 14
+
           mkdir -p /tmp/gastrack-package/Payload
           ditto "$app" /tmp/gastrack-package/Payload/GasTrack.app
           cd /tmp/gastrack-package
