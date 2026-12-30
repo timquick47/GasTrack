@@ -18,7 +18,3 @@ Everything is saved only in the phone's browser (`localStorage`). Nothing is sen
 
 It's a single `index.html` with no build step. Open it in a browser, or serve it with GitHub Pages
 (Settings → Pages → Deploy from branch → `main`, folder `/`). On a phone, use **Add to Home Screen** to open it like an app.
-
-## Older version
-
-`legacy/` holds the earlier shared family ledger (Supabase-based, never deployed). It isn't used by the current app.
