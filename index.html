@@ -41,6 +41,10 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
 .pump .sub{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(0,0,0,.18);border-radius:14px;padding:10px 12px}
 .pump .sub b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .pump .sub span{font-size:12px;opacity:.85}
+.pump .split{margin-top:10px;font-size:20px;font-weight:800;background:rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;font-variant-numeric:tabular-nums}
+.stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center}
+.stepper output{text-align:center;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.stepper .btn{font-size:26px;padding:0}
 .warn{background:light-dark(#fff3cd,#3a3214);color:light-dark(#5c4600,#f3dd8f);border-radius:14px;padding:12px 14px;margin-top:12px}
 .step{font-weight:800;font-size:17px;color:var(--brand)}
 .empty{padding:22px 8px;text-align:center;color:var(--mute)}
@@ -72,6 +76,7 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
       <div><b id="pA">—</b><span id="pAl">litres</span></div>
       <div><b id="pB">—</b><span id="pBl">km driven</span></div>
     </div>
+    <div class="split" id="pSplit" hidden></div>
   </div>
   <div class="warn" id="ecoWarn" hidden>Set the car's fuel economy first.<br><button class="btn" data-go="setup" style="margin-top:8px">Go to Setup</button></div>
 
@@ -95,6 +100,12 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
       <div class="two">
         <div><label for="oEnd">Kms on the odometer</label><input id="oEnd" inputmode="numeric" autocomplete="off"></div>
         <div><label for="oPrice">Price per litre</label><input id="oPrice" inputmode="decimal" placeholder="1.459" autocomplete="off"></div>
+      </div>
+      <label id="pplLbl">People in the car <span class="small muted" style="font-weight:400">(including you)</span></label>
+      <div class="stepper" role="group" aria-labelledby="pplLbl">
+        <button type="button" class="btn" id="pplMinus" aria-label="One fewer person">−</button>
+        <output id="ppl" aria-live="polite">1</output>
+        <button type="button" class="btn" id="pplPlus" aria-label="One more person">+</button>
       </div>
       <div class="err" id="oErr"></div>
       <div class="sheetBtns"><button type="button" class="btn" id="oUndo">Undo start</button><button type="button" class="btn primary" id="oSave">Done, I filled up</button></div>
@@ -225,12 +236,18 @@ function calc(){
   return { km, litres, price, l100, end, cost: Math.round(litres * price * 100) / 100 };
 }
 function setPump(lbl, big, a, al, b, bl){ $("pLbl").textContent = lbl; $("pBig").textContent = big; $("pA").textContent = a; $("pAl").textContent = al; $("pB").textContent = b; $("pBl").textContent = bl; }
-let odoShown, cleared = false;
+let odoShown, cleared = false, people = 1;
+const share = (cost, n) => Math.ceil(cost / n * 100) / 100;
+function showSplit(cost, n){ const el = $("pSplit"); el.hidden = !(n > 1); if (n > 1) el.textContent = `Split ${n} ways: ${money(share(cost, n))} each`; }
+function setPeople(n){ people = Math.max(1, Math.min(8, n)); $("ppl").textContent = people; $("pplMinus").disabled = people <= 1; $("pplPlus").disabled = people >= 8; renderPump(); }
 function renderPump(){
   const o = S.odo, c = calc();
+  $("pSplit").hidden = true;
+  if (c) showSplit(c.cost, people);
   if (c) return setPump("Put this much gas in", money(c.cost), `${c.litres.toFixed(1)} L`, "litres", `${kmFmt(c.km)} km`, "driven since Start");
   if (o) return setPump("Gas to put in", "—", `${kmFmt(o.start)}`, `km at Start, ${fmtShort(o.date)}`, "—", "enter kms and price below");
   const last = [...S.trips].sort((a,b) => (b.at||0) - (a.at||0))[0];
+  if (last && !cleared) showSplit(last.cost, +last.people || 1);
   if (last && !cleared) return setPump(`Last fill-up, ${fmtDay(last.date)}`, money(last.cost), `${litresOf(last).toFixed(1)} L`, "litres", `${kmFmt(last.km)} km`, "driven");
   setPump("Gas to put in", "—", "—", "litres", "—", "km driven");
 }
@@ -244,7 +261,7 @@ function render(){
   const key = open ? "end:" + open.at : "start";
   if (key !== odoShown) {
     odoShown = key;
-    if (open) { $("oSince").textContent = `Started at ${kmFmt(open.start)} km on ${fmtDay(open.date)}.`; $("oEnd").value = ""; $("oPrice").value = ""; $("oErr").textContent = ""; }
+    if (open) { setPeople(1); $("oSince").textContent = `Started at ${kmFmt(open.start)} km on ${fmtDay(open.date)}.`; $("oEnd").value = ""; $("oPrice").value = ""; $("oErr").textContent = ""; }
     else { const last = lastEnd(); if (!cleared && !$("oStart").value && last != null) $("oStart").value = Math.round(last); $("oStartErr").textContent = ""; }
   }
   renderPump();
@@ -253,7 +270,7 @@ function render(){
   const mo = today().slice(0,7), thisMo = list.filter(t => t.date.slice(0,7) === mo);
   $("hTotal").textContent = list.length ? `This month: ${money(thisMo.reduce((a,t)=>a+t.cost,0))} · ${thisMo.reduce((a,t)=>a+litresOf(t),0).toFixed(1)} L · ${kmFmt(thisMo.reduce((a,t)=>a+t.km,0))} km` : "";
   $("hList").innerHTML = list.length ? list.map(t => `<div class="row tap" tabindex="0" role="button" data-del="${esc(t.id)}">
-      <div class="grow"><b>${esc(fmtDay(t.date))}</b><div class="small muted">${esc(kmFmt(t.km))} km · ${esc(litresOf(t).toFixed(1))} L · $${esc(Number(t.price).toFixed(3))}/L</div></div>
+      <div class="grow"><b>${esc(fmtDay(t.date))}</b><div class="small muted">${esc(kmFmt(t.km))} km · ${esc(litresOf(t).toFixed(1))} L · $${esc(Number(t.price).toFixed(3))}/L${+t.people > 1 ? ` · split ${esc(t.people)} ways, ${esc(money(share(t.cost, +t.people)))} each` : ""}</div></div>
       <div class="num"><b>${esc(money(t.cost))}</b></div></div>`).join("")
     : `<div class="empty">No fill-ups yet.</div>`;
 
@@ -262,6 +279,7 @@ function render(){
 }
 
 /* ---------- actions ---------- */
+$("pplMinus").onclick = () => setPeople(people - 1); $("pplPlus").onclick = () => setPeople(people + 1);
 $("oEnd").addEventListener("input", renderPump); $("oPrice").addEventListener("input", renderPump);
 $("oStartBtn").onclick = () => {
   const v = odoNum($("oStart").value);
@@ -274,7 +292,7 @@ $("clearBtn").onclick = () => {
   cleared = true;
   ["oStart","oEnd","oPrice"].forEach(i => $(i).value = "");
   ["oStartErr","oErr"].forEach(i => $(i).textContent = "");
-  S.odo = null; save(); render();
+  S.odo = null; save(); setPeople(1); render();
 };
 $("oUndo").onclick = () => { S.odo = null; save(); render(); };
 $("oSave").onclick = () => {
@@ -288,7 +306,7 @@ $("oSave").onclick = () => {
   if (price < 0.8 || price > 3) return $("oErr").textContent = "Enter the price per litre, like 1.459.";
   const c = calc(); if (!c) return;
   S.trips.push({ id: rid(), date: today(), km: Math.round(c.km*10)/10, litres: Math.round(c.litres*100)/100, l100: c.l100, price, cost: c.cost,
-    odoStart: o.start, odoEnd: end, startDate: o.date, at: Date.now() });
+    odoStart: o.start, odoEnd: end, startDate: o.date, people, each: share(c.cost, people), at: Date.now() });
   S.odo = null;
   $("oStart").value = Math.round(end);
   save(); render();
