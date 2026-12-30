@@ -102,7 +102,8 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
         <div><label for="oStartEdit">Kms at Start</label><input id="oStartEdit" inputmode="numeric" autocomplete="off"></div>
         <div><label for="oEnd">Kms now</label><input id="oEnd" inputmode="numeric" autocomplete="off"></div>
       </div>
-      <label for="oPrice">Price per litre</label><input id="oPrice" inputmode="decimal" placeholder="1.459" autocomplete="off">
+      <label for="oPrice">Price per litre</label><input id="oPrice" inputmode="decimal" placeholder="145.9" autocomplete="off" aria-describedby="oPriceHint">
+      <div class="small muted" id="oPriceHint" style="margin-top:4px">Type it the way the pump shows it, like 145.9 (or 1.459).</div>
       <label id="pplLbl">People in the car <span class="small muted" style="font-weight:400">(including you)</span></label>
       <div class="stepper" role="group" aria-labelledby="pplLbl">
         <button type="button" class="btn" id="pplMinus" aria-label="One fewer person">−</button>
@@ -231,10 +232,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") $("delSheet"
 
 /* ---------- maths ---------- */
 const startVal = () => odoNum($("oStartEdit").value);
+/* Pumps show cents per litre (145.9). Anything from 50 to 300 is read as cents; 0.5-3 as dollars. */
+const priceVal = () => { const v = num($("oPrice").value); return v == null ? null : v >= 50 && v <= 300 ? Math.round(v * 10) / 1000 : v; };
 function calc(){
   const o = S.odo, l100 = S.l100; if (!o || !l100) return null;
-  const start = startVal(), end = odoNum($("oEnd").value), price = num($("oPrice").value);
-  if (start == null || end == null || end <= start || !price) return null;
+  const start = startVal(), end = odoNum($("oEnd").value), price = priceVal();
+  if (start == null || end == null || end <= start || !price || price < 0.8 || price > 3) return null;
   const km = end - start, litres = km * l100 / 100;
   return { km, litres, price, l100, start, end, cost: Math.round(litres * price * 100) / 100 };
 }
@@ -310,14 +313,14 @@ $("clearBtn").onclick = () => {
 $("oUndo").onclick = () => { S.odo = null; save(); render(); };
 $("oSave").onclick = () => {
   const o = S.odo; if (!o) return;
-  const start = startVal(), end = odoNum($("oEnd").value), price = num($("oPrice").value);
+  const start = startVal(), end = odoNum($("oEnd").value), price = priceVal();
   if (!S.l100) return $("oErr").textContent = "Set the car's fuel economy in Setup first.";
   if (start == null) return $("oErr").textContent = "Enter the kms at Start.";
   if (end == null) return $("oErr").textContent = "Enter the kms on the odometer now.";
   if (end <= start) return $("oErr").textContent = `Kms now needs to be more than Kms at Start (${kmFmt(start)}).`;
   if (end - start > 5000) return $("oErr").textContent = "That's over 5,000 km. Check the number.";
   if (!price) return $("oErr").textContent = "Enter the price per litre from the pump.";
-  if (price < 0.8 || price > 3) return $("oErr").textContent = "Enter the price per litre, like 1.459.";
+  if (price < 0.8 || price > 3) return $("oErr").textContent = "Enter the price per litre as the pump shows it, like 145.9.";
   const c = calc(); if (!c) return;
   S.trips.push({ id: rid(), date: today(), km: Math.round(c.km*10)/10, litres: Math.round(c.litres*100)/100, l100: c.l100, price, cost: c.cost,
     odoStart: c.start, odoEnd: end, startDate: o.date, people, each: share(c.cost, people), at: Date.now() });
