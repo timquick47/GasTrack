@@ -47,6 +47,8 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
 .tap{cursor:pointer}
 .sheetBtns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:14px}
 .how li{margin-bottom:6px}
+.tip{border:2px solid var(--brand)}
+.tipBtns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:10px}
 .sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px)}
 .sheet h3{margin:0 0 4px;font-size:19px}
@@ -72,6 +74,12 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
     </div>
   </div>
   <div class="warn" id="ecoWarn" hidden>Set the car's fuel economy first.<br><button class="btn" data-go="setup" style="margin-top:8px">Go to Setup</button></div>
+
+  <div class="card tip" id="installTip" hidden style="margin-top:12px">
+    <b>Put GasTrack on your home screen</b>
+    <div class="small muted">Then it opens from an icon, like an app.</div>
+    <div class="tipBtns"><button type="button" class="btn" id="tipHide">Not now</button><button type="button" class="btn primary" data-go="setup">Show me how</button></div>
+  </div>
 
   <div class="card" style="margin-top:12px">
     <div id="odoStart">
@@ -104,7 +112,25 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
 </section>
 
 <section id="v-setup" hidden>
-  <h2 style="margin-top:0">Car's fuel economy</h2>
+  <h2 style="margin-top:0">Add to your home screen</h2>
+  <div class="card how small">
+    <b>iPhone</b>
+    <ol style="padding-left:18px;margin:6px 0 12px">
+      <li>Open this page in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button (the square with an arrow pointing up). On newer iPhones, tap <b>⋯</b> first, then <b>Share</b>.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b>. GasTrack now has its own icon.</li>
+    </ol>
+    <b>Android</b>
+    <ol style="padding-left:18px;margin:6px 0 4px">
+      <li>Open this page in <b>Chrome</b>.</li>
+      <li>Tap the <b>⋮</b> menu at the top right.</li>
+      <li>Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Add</b>.</li>
+    </ol>
+    <p class="muted" style="margin:8px 0 0">Always open GasTrack from the same icon so your fill-up history stays together.</p>
+  </div>
+
+  <h2>Car's fuel economy</h2>
   <div class="card">
     <div class="muted small" id="ecoNow">Not set yet.</div>
     <form id="ecoForm">
@@ -123,7 +149,7 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
       <li>The big number shows how much gas to put in, in dollars and litres.</li>
       <li>Tap "Done, I filled up" to save it and get ready for the next drive.</li>
     </ol>
-    <p class="muted" style="margin:8px 0 0">Everything is saved only on this phone, in this browser. Clearing the browser's data or website data erases it. Tip: use "Add to Home Screen" to open GasTrack like an app.</p>
+    <p class="muted" style="margin:8px 0 0">Everything is saved only on this phone, in this browser. Clearing the browser's data or website data erases it.</p>
   </div>
 </section>
 
@@ -284,6 +310,13 @@ function askDel(row){
 $("hList").addEventListener("click", e => { const r = e.target.closest("[data-del]"); if (r) askDel(r); });
 $("hList").addEventListener("keydown", e => { const r = e.target.closest("[data-del]"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); askDel(r); } });
 $("delGo").onclick = () => { if (pendingDel) { S.trips = S.trips.filter(t => t.id !== pendingDel); save(); render(); } $("delSheet").hidden = true; pendingDel = null; };
+
+/* ---------- home-screen tip ---------- */
+const installed = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+let tipHidden = false; try { tipHidden = localStorage.getItem("gastrack:tipHidden") === "1"; } catch {}
+$("installTip").hidden = installed || tipHidden;
+$("tipHide").onclick = () => { $("installTip").hidden = true; try { localStorage.setItem("gastrack:tipHidden","1"); } catch {} };
+$("installTip").querySelector("[data-go]").addEventListener("click", () => { $("installTip").hidden = true; });
 
 render();
 }
