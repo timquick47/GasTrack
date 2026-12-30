@@ -51,6 +51,9 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
 .tap{cursor:pointer}
 .sheetBtns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:14px}
 .how li{margin-bottom:6px}
+.eco label{margin-top:0}
+.ecoRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.ecoRow span{font-weight:700;color:var(--mute)}
 .tip{border:2px solid var(--brand)}
 .tipBtns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:10px}
 .sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -113,6 +116,11 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
       <div class="err" id="oErr"></div>
       <div class="sheetBtns"><button type="button" class="btn" id="oUndo">Undo start</button><button type="button" class="btn primary" id="oSave">Done, I filled up</button></div>
     </div>
+  </div>
+  <div class="card eco" style="margin-top:12px">
+    <label for="hEco">Car's fuel economy</label>
+    <div class="ecoRow"><input id="hEco" inputmode="decimal" placeholder="9.5" autocomplete="off" aria-describedby="hEcoNote"><span>L/100 km</span></div>
+    <div class="small muted" id="hEcoNote">Saved as you type. Check the car's trip computer if it changes.</div>
   </div>
   <button type="button" class="btn" id="clearBtn" style="width:100%;margin-top:12px">Clear screen</button>
   <p class="small muted" style="text-align:center;margin:6px 0 0">Clears the numbers on this screen. Fill-up history is kept.</p>
@@ -281,6 +289,7 @@ function render(){
       <div class="num"><b>${esc(money(t.cost))}</b></div></div>`).join("")
     : `<div class="empty">No fill-ups yet.</div>`;
 
+  if (document.activeElement !== $("hEco")) $("hEco").value = S.l100 || "";
   $("ecoNow").textContent = S.l100 ? `Now: ${S.l100} L/100 km` : "Not set yet.";
   if (S.l100 && !$("rL").value && document.activeElement !== $("rL")) $("rL").value = S.l100;
 }
@@ -328,11 +337,18 @@ $("oSave").onclick = () => {
   $("oStart").value = Math.round(end);
   save(); render();
 };
+$("hEco").addEventListener("input", () => {
+  const v = num($("hEco").value), note = $("hEcoNote");
+  if (!v || v > 40) { note.textContent = "Enter litres per 100 km, like 9.5."; note.style.color = "var(--red)"; return; }
+  note.textContent = "Saved."; note.style.color = "";
+  S.l100 = v; save(); $("rL").value = v; render();
+});
+$("hEco").addEventListener("blur", () => { $("hEco").value = S.l100 || ""; $("hEcoNote").style.color = ""; $("hEcoNote").textContent = "Saved as you type. Check the car's trip computer if it changes."; });
 $("ecoForm").addEventListener("submit", e => {
   e.preventDefault();
   const l100 = num($("rL").value);
   if (!l100 || l100 > 40) return $("rErr").textContent = "Enter litres per 100 km, like 9.5.";
-  S.l100 = l100; save(); render(); $("rErr").textContent = "Saved.";
+  S.l100 = l100; save(); $("hEco").value = l100; render(); $("rErr").textContent = "Saved.";
 });
 
 let pendingDel = null;
