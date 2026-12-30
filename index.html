@@ -93,14 +93,16 @@ input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line)
       <input id="oStart" inputmode="numeric" placeholder="45210" autocomplete="off">
       <div class="err" id="oStartErr"></div>
       <button type="button" class="btn primary" id="oStartBtn" style="width:100%">Start</button>
+      <button type="button" class="btn" id="oSkip" style="width:100%;margin-top:8px">Forgot to Start? I'm at the gas station</button>
     </div>
     <div id="odoEnd" hidden>
       <div class="step">Step 2 · At the gas station</div>
       <div class="small muted" id="oSince"></div>
       <div class="two">
-        <div><label for="oEnd">Kms on the odometer</label><input id="oEnd" inputmode="numeric" autocomplete="off"></div>
-        <div><label for="oPrice">Price per litre</label><input id="oPrice" inputmode="decimal" placeholder="1.459" autocomplete="off"></div>
+        <div><label for="oStartEdit">Kms at Start</label><input id="oStartEdit" inputmode="numeric" autocomplete="off"></div>
+        <div><label for="oEnd">Kms now</label><input id="oEnd" inputmode="numeric" autocomplete="off"></div>
       </div>
+      <label for="oPrice">Price per litre</label><input id="oPrice" inputmode="decimal" placeholder="1.459" autocomplete="off">
       <label id="pplLbl">People in the car <span class="small muted" style="font-weight:400">(including you)</span></label>
       <div class="stepper" role="group" aria-labelledby="pplLbl">
         <button type="button" class="btn" id="pplMinus" aria-label="One fewer person">−</button>
@@ -204,7 +206,7 @@ try {
   if (saved && typeof saved === "object") {
     if (Array.isArray(saved.trips)) S.trips = saved.trips.filter(t => t && t.date && isFinite(t.km) && isFinite(t.cost));
     if (+saved.l100 > 0) S.l100 = +saved.l100;
-    if (saved.odo && isFinite(saved.odo.start) && saved.odo.date) S.odo = saved.odo;
+    if (saved.odo && saved.odo.date && (saved.odo.start === null || isFinite(saved.odo.start))) S.odo = saved.odo;
   }
 } catch { canSave = false; }
 function save(){
@@ -228,12 +230,13 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("delSheet").hidden = true; });
 
 /* ---------- maths ---------- */
+const startVal = () => odoNum($("oStartEdit").value);
 function calc(){
   const o = S.odo, l100 = S.l100; if (!o || !l100) return null;
-  const end = odoNum($("oEnd").value), price = num($("oPrice").value);
-  if (end == null || end <= o.start || !price) return null;
-  const km = end - o.start, litres = km * l100 / 100;
-  return { km, litres, price, l100, end, cost: Math.round(litres * price * 100) / 100 };
+  const start = startVal(), end = odoNum($("oEnd").value), price = num($("oPrice").value);
+  if (start == null || end == null || end <= start || !price) return null;
+  const km = end - start, litres = km * l100 / 100;
+  return { km, litres, price, l100, start, end, cost: Math.round(litres * price * 100) / 100 };
 }
 function setPump(lbl, big, a, al, b, bl){ $("pLbl").textContent = lbl; $("pBig").textContent = big; $("pA").textContent = a; $("pAl").textContent = al; $("pB").textContent = b; $("pBl").textContent = bl; }
 let odoShown, cleared = false, people = 1;
@@ -245,7 +248,7 @@ function renderPump(){
   $("pSplit").hidden = true;
   if (c) showSplit(c.cost, people);
   if (c) return setPump("Put this much gas in", money(c.cost), `${c.litres.toFixed(1)} L`, "litres", `${kmFmt(c.km)} km`, "driven since Start");
-  if (o) return setPump("Gas to put in", "—", `${kmFmt(o.start)}`, `km at Start, ${fmtShort(o.date)}`, "—", "enter kms and price below");
+  if (o) return setPump("Gas to put in", "—", startVal() != null ? kmFmt(startVal()) : "—", `km at Start, ${fmtShort(o.date)}`, "—", "enter kms and price below");
   const last = [...S.trips].sort((a,b) => (b.at||0) - (a.at||0))[0];
   if (last && !cleared) showSplit(last.cost, +last.people || 1);
   if (last && !cleared) return setPump(`Last fill-up, ${fmtDay(last.date)}`, money(last.cost), `${litresOf(last).toFixed(1)} L`, "litres", `${kmFmt(last.km)} km`, "driven");
@@ -261,7 +264,8 @@ function render(){
   const key = open ? "end:" + open.at : "start";
   if (key !== odoShown) {
     odoShown = key;
-    if (open) { setPeople(1); $("oSince").textContent = `Started at ${kmFmt(open.start)} km on ${fmtDay(open.date)}.`; $("oEnd").value = ""; $("oPrice").value = ""; $("oErr").textContent = ""; }
+    if (open) { setPeople(1); $("oStartEdit").value = open.start != null ? Math.round(open.start) : "";
+      $("oSince").textContent = open.start != null ? `Started ${fmtDay(open.date)}. Fix the start kms if it's wrong.` : "Type the kms from when you started. Your last fill-up in History shows it."; $("oEnd").value = ""; $("oPrice").value = ""; $("oErr").textContent = ""; }
     else { const last = lastEnd(); if (!cleared && !$("oStart").value && last != null) $("oStart").value = Math.round(last); $("oStartErr").textContent = ""; }
   }
   renderPump();
@@ -280,7 +284,16 @@ function render(){
 
 /* ---------- actions ---------- */
 $("pplMinus").onclick = () => setPeople(people - 1); $("pplPlus").onclick = () => setPeople(people + 1);
-$("oEnd").addEventListener("input", renderPump); $("oPrice").addEventListener("input", renderPump);
+$("oEnd").addEventListener("input", renderPump);
+$("oStartEdit").addEventListener("input", () => { const v = startVal(); if (S.odo && v != null) { S.odo.start = Math.round(v*10)/10; save(); } renderPump(); });
+$("oSkip").onclick = () => {
+  const v = odoNum($("oStart").value), last = lastEnd();
+  const start = v != null && v >= 1 ? v : last;
+  cleared = false;
+  S.odo = { start: start != null ? Math.round(start*10)/10 : null, date: today(), at: Date.now() };
+  save(); render();
+  setTimeout(() => $(start == null ? "oStartEdit" : "oEnd").focus(), 50);
+}; $("oPrice").addEventListener("input", renderPump);
 $("oStartBtn").onclick = () => {
   const v = odoNum($("oStart").value);
   if (v == null || v < 1) return $("oStartErr").textContent = "Enter the kms shown on the odometer.";
@@ -297,16 +310,17 @@ $("clearBtn").onclick = () => {
 $("oUndo").onclick = () => { S.odo = null; save(); render(); };
 $("oSave").onclick = () => {
   const o = S.odo; if (!o) return;
-  const end = odoNum($("oEnd").value), price = num($("oPrice").value);
+  const start = startVal(), end = odoNum($("oEnd").value), price = num($("oPrice").value);
   if (!S.l100) return $("oErr").textContent = "Set the car's fuel economy in Setup first.";
+  if (start == null) return $("oErr").textContent = "Enter the kms at Start.";
   if (end == null) return $("oErr").textContent = "Enter the kms on the odometer now.";
-  if (end <= o.start) return $("oErr").textContent = `It needs to be more than the Start (${kmFmt(o.start)} km).`;
-  if (end - o.start > 5000) return $("oErr").textContent = "That's over 5,000 km. Check the number.";
+  if (end <= start) return $("oErr").textContent = `Kms now needs to be more than Kms at Start (${kmFmt(start)}).`;
+  if (end - start > 5000) return $("oErr").textContent = "That's over 5,000 km. Check the number.";
   if (!price) return $("oErr").textContent = "Enter the price per litre from the pump.";
   if (price < 0.8 || price > 3) return $("oErr").textContent = "Enter the price per litre, like 1.459.";
   const c = calc(); if (!c) return;
   S.trips.push({ id: rid(), date: today(), km: Math.round(c.km*10)/10, litres: Math.round(c.litres*100)/100, l100: c.l100, price, cost: c.cost,
-    odoStart: o.start, odoEnd: end, startDate: o.date, people, each: share(c.cost, people), at: Date.now() });
+    odoStart: c.start, odoEnd: end, startDate: o.date, people, each: share(c.cost, people), at: Date.now() });
   S.odo = null;
   $("oStart").value = Math.round(end);
   save(); render();
