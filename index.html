@@ -1,51 +1,292 @@
-<!doctype html>
-<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#123a31"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GasTrack"><title>GasTrack</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5f2;color:#172f29;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:600px;margin:auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}h1{font-size:26px;margin:0;letter-spacing:-1px}h2{font-size:19px;margin:0 0 14px}p{line-height:1.45}small,.muted{color:#526b62}small{font-size:13px}.notice{border:1px solid #d1dfd7;padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:13px;background:#fff}.summary{background:#123a31;color:white;border-radius:18px;padding:22px;margin-bottom:16px}.summary small{color:#d1e4da}.balance{font-size:43px;font-weight:750;letter-spacing:-2px;margin:5px 0 15px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats b{display:block;font-size:20px;margin-top:5px}.card{background:white;border:1px solid #dbe5df;border-radius:15px;padding:17px;margin-bottom:14px}.row{display:flex;gap:12px;align-items:center}.row>*{min-width:0;flex:1}label{display:block;font-weight:600;font-size:13px;margin-bottom:12px}input,button,select{font:inherit}input,select{display:block;width:100%;margin-top:6px;border:1px solid #b9c9c0;border-radius:9px;background:white;padding:11px;color:#172f29;min-height:46px}button{cursor:pointer;border:0;border-radius:10px;padding:12px 14px;background:#176647;color:white;font-weight:650;min-height:44px}button.secondary{background:#e7efea;color:#173a2d}button.delete{background:transparent;color:#9c3333;flex:none;padding:8px;font-size:13px}button.full{width:100%}.preview{font-weight:700;margin:4px 0 12px;color:#176647}.week{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.week button{padding:8px 12px}.week strong{font-size:14px;text-align:center}.item{border-top:1px solid #e5ece7;padding:12px 0;display:flex;gap:8px;align-items:center;justify-content:space-between}.item div{min-width:0;overflow-wrap:anywhere}.item b{display:block}.item small{display:block;margin-top:4px}.right{text-align:right;white-space:nowrap}.empty{color:#526b62;font-size:14px}.actions{display:flex;gap:8px;flex-wrap:wrap}details summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:14px}#message{color:#8d3c22;min-height:1em;font-size:14px}footer{text-align:center;font-size:12px;color:#526b62}[hidden]{display:none!important}.notice{overflow-wrap:anywhere}#accountStatus{min-height:1.2em}#inviteCode{font:13px monospace;overflow-wrap:anywhere;user-select:all;background:#e7efea;padding:10px;border-radius:8px}#cloudStatus{margin-bottom:12px}.account-actions{display:flex;gap:8px;flex-wrap:wrap}</style></head>
-<body><main><header><h1>GasTrack</h1><small>Fuel cost tracker</small></header><section id="account" class="card"><h2>Family sign in</h2><form id="authForm"><label>Email<input id="email" type="email" autocomplete="email" required></label><label>Password<input id="password" type="password" minlength="10" autocomplete="current-password" required></label><div class="row"><button type="submit">Sign in</button><button id="signup" class="secondary" type="button">Create account</button></div></form><p id="accountStatus" role="status" class="muted"></p></section><section id="family" class="card" hidden><h2>Connect your family</h2><p>Create your shared ledger once, then give the private family code to the other family member. They sign in with their own email and join with the code.</p><button id="createFamily" class="full">Create family ledger</button><form id="joinForm" style="margin-top:14px"><label>Family code<input id="joinCode" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button class="full secondary">Join existing family</button></form></section><section id="signedIn" class="card" hidden><small id="identity"></small><p id="cloudStatus" role="status">Connecting…</p><div class="account-actions"><button id="refresh" class="secondary">Refresh</button><button id="signout" class="secondary">Sign out</button></div><div id="inviteBox" hidden><p>Save this private family code and share it only with your family member. Anyone with this code and an account can join the ledger.</p><p id="inviteCode"></p><button id="copyInvite" class="secondary">Copy family code</button></div></section><div id="ledger" hidden>
-<section class="summary"><small>Total outstanding balance</small><div id="balance" class="balance">$0.00</div><div class="stats"><div><small>Week distance</small><b id="distance">0 km</b></div><div><small>Week fuel cost</small><b id="cost">$0.00</b></div><div><small>Week payments</small><b id="paid">$0.00</b></div></div></section>
-<section class="card"><h2>Add a trip</h2><form id="trip"><div class="row"><label>Date<input id="date" type="date" required></label><label>Distance (km)<input id="km" type="number" min=".1" max="10000" step=".1" inputmode="decimal" placeholder="28" required></label></div><label>Trip / destination (optional)<input id="note" maxlength="100" placeholder="Drum lesson"></label><div class="row"><label>Gas price ($/L)<input id="price" type="number" min=".01" max="10" step=".01" required></label><label>Fuel use (L/100 km)<input id="rate" type="number" min=".1" max="50" step=".1" required></label></div><p id="estimate" class="preview" aria-live="polite">Estimated cost: $0.00</p><button class="full" type="submit">Save trip</button></form><p id="message" role="status"></p></section>
-<section class="card"><div class="week"><button id="prev" class="secondary" aria-label="Previous week">‹</button><strong id="week"></strong><button id="next" class="secondary" aria-label="Next week">›</button></div><h2>Trip history</h2><div id="trips"></div></section>
-<section class="card"><details><summary>Record a payment</summary><form id="payment"><div class="row"><label>Date<input id="payDate" type="date" required></label><label>Amount ($)<input id="amount" type="number" step=".01" min=".01" max="100000" required></label></div><button class="full">Save payment</button></form><h2 style="margin-top:20px">Payments this week</h2><div id="payments"></div></details></section>
-<section class="card"><details><summary>Settings &amp; backup</summary><p class="muted">Vehicle: Honda CR-V. Last entered fuel price and fuel economy become the defaults on this device. Previous trips retain their original rates.</p><div class="actions"><button id="export" class="secondary">Export CSV</button><button id="current" class="secondary">Go to current week</button></div><p class="muted">On iPhone, open in Safari, tap Share and select Add to Home Screen.</p></details></section></div><footer>GasTrack · Canadian dollars · Sunday to Saturday</footer>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script>
-'use strict';
-const $=id=>document.getElementById(id), money=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(n/100);
-const localDate=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-const parseDate=s=>new Date(s+'T12:00:00'), plus=(d,n)=>{let x=new Date(d);x.setDate(x.getDate()+n);return x}, sunday=d=>plus(d,-d.getDay()), cents=(km,rate,price)=>Math.round(km*rate*price);
-const client=window.supabase?.createClient('https://ejgpdayxajghbgzjztut.supabase.co',"sb_publishable_JdCIfbnkZaXc4g7dWOB24Q_XQyz7_ot");
-let state={trips:[],payments:[]},session=null,familyId=null,week=sunday(new Date()),busy=false,invite='',generation=0;
-const prefsKey='gastrack-fuel-defaults';
-$('date').value=$('payDate').value=localDate(new Date());$('price').value=1.5;$('rate').value=6;try{const p=JSON.parse(localStorage.getItem(prefsKey)||'null');if(p&&p.price>0&&p.price<=10&&p.rate>0&&p.rate<=50){$('price').value=p.price;$('rate').value=p.rate}}catch{}
-const total=(rows,field)=>rows.reduce((s,r)=>s+Number(r[field]),0), inWeek=r=>r.date>=localDate(week)&&r.date<=localDate(plus(week,6));
-const status=s=>{$('cloudStatus').textContent=s};
-const message=s=>{$('message').textContent=s};
-const check=r=>{if(r.error)throw new Error(r.error.message);return r.data};
-const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-function estimate(){$('estimate').textContent='Estimated cost: '+money(cents(Number($('km').value)||0,Number($('rate').value)||0,Number($('price').value)||0))}
-['km','rate','price'].forEach(id=>$(id).addEventListener('input',estimate));
-async function action(fn){if(busy)return;busy=true;try{await fn()}catch(e){message(e.message);status(e.message);$('accountStatus').textContent=e.message}finally{busy=false}}
-async function load(){if(!familyId||!session)return;let g=generation;
-let data=[], offset=0;for(;;){const page=check(await client.from('gastrack_entries').select('id,kind,entry_date,note,km,rate,price,cents').order('entry_date',{ascending:false}).order('id').range(offset,offset+499));data.push(...page);if(page.length<500)break;offset+=500}
-if(g!==generation||!session)return;
-state={trips:data.filter(r=>r.kind==='trip').map(r=>({...r,date:r.entry_date})),payments:data.filter(r=>r.kind==='payment').map(r=>({...r,date:r.entry_date}))};$('ledger').hidden=false;render();status('Shared ledger synced · '+new Date().toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'}))}
-async function setup(s){let g=++generation;session=s;familyId=null;state={trips:[],payments:[]};$('account').hidden=!!s;$('signedIn').hidden=!s;$('family').hidden=true;$('ledger').hidden=true;$('inviteBox').hidden=true;invite='';if(!s)return;
-$('identity').textContent=s.user.email;status('Connecting…');try{const f=check(await client.rpc('gastrack_family_status'));if(g!==generation)return;familyId=f;if(f){await load()}else{$('family').hidden=false;status('Create or join a family ledger.')}}catch(e){if(g===generation)status(e.message)}}
-async function authenticate(signup){await action(async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<10)throw new Error('Enter your email and a password of at least 10 characters.');
-const result=signup?await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await client.auth.signInWithPassword({email,password});let data=check(result);$('password').value='';if(data.session){$('accountStatus').textContent='';await setup(data.session)}else{$('accountStatus').textContent='Check your email to confirm your account, then return here and sign in.'}})}
-$('authForm').onsubmit=e=>{e.preventDefault();authenticate(false)};$('signup').onclick=()=>{if($('authForm').reportValidity())authenticate(true)};
-$('createFamily').onclick=()=>action(async()=>{if(!session)return;let c=code();familyId=check(await client.rpc('gastrack_create_family',{invite:c}));invite=c;$('inviteCode').textContent=c;$('inviteBox').hidden=false;$('family').hidden=true;await load()});
-$('joinForm').onsubmit=e=>{e.preventDefault();action(async()=>{if(!session)return;familyId=check(await client.rpc('gastrack_join_family',{invite:$('joinCode').value.trim().toLowerCase()}));$('joinCode').value='';$('family').hidden=true;await load()})};
-$('copyInvite').onclick=()=>action(async()=>{if(invite){await navigator.clipboard.writeText(invite);status('Family code copied. Keep it private.')}});
-$('refresh').onclick=()=>action(async()=>{if(familyId)await load();else await setup(session)});
-$('signout').onclick=()=>action(async()=>{check(await client.auth.signOut());await setup(null)});
-function renderRows(id,rows,type){let parent=$(id);parent.replaceChildren();if(!rows.length){let p=document.createElement('p');p.className='empty';p.textContent=type==='trips'?'No trips recorded this week.':'No payments recorded this week.';parent.append(p);return}
-for(let r of [...rows].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))){let el=document.createElement('div');el.className='item';let info=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');title.textContent=type==='trips'?(r.note||'Trip'):'Payment';sub.textContent=r.date+(type==='trips'?' · '+r.km+' km · $'+Number(r.price).toFixed(2)+'/L · '+r.rate+' L/100 km':'');info.append(title,sub);let cost=document.createElement('b');cost.className='right';cost.textContent=money(r.cents);let del=document.createElement('button');del.className='delete';del.textContent='Delete';del.setAttribute('aria-label','Delete '+title.textContent+' on '+r.date);del.onclick=()=>{if(confirm('Delete this shared record for both family members?'))action(async()=>{check(await client.from('gastrack_entries').delete().eq('id',r.id));await load()})};el.append(info,cost,del);parent.append(el)}}
-function render(){let t=state.trips.filter(inWeek),p=state.payments.filter(inWeek);let fmt=d=>d.toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'});$('week').textContent=fmt(week)+' – '+fmt(plus(week,6));$('balance').textContent=money(total(state.trips,'cents')-total(state.payments,'cents'));$('distance').textContent=Number(total(t,'km').toFixed(1))+' km';$('cost').textContent=money(total(t,'cents'));$('paid').textContent=money(total(p,'cents'));renderRows('trips',t,'trips');renderRows('payments',p,'payments');estimate()}
-$('trip').onsubmit=e=>{e.preventDefault();action(async()=>{if(!familyId)return;let date=$('date').value,km=+$('km').value,price=+$('price').value,rate=+$('rate').value;if(!(km>0&&price>0&&rate>0&&date))return;check(await client.from('gastrack_entries').insert({kind:'trip',entry_date:date,km,price,rate,note:$('note').value.trim()}));try{localStorage.setItem(prefsKey,JSON.stringify({price,rate}))}catch{}week=sunday(parseDate(date));$('km').value='';$('note').value='';message('Trip saved to the shared ledger.');await load()})};
-$('payment').onsubmit=e=>{e.preventDefault();action(async()=>{if(!familyId)return;let date=$('payDate').value,amount=Math.round(+$('amount').value*100);if(!(date&&amount>0))return;check(await client.from('gastrack_entries').insert({kind:'payment',entry_date:date,payment_cents:amount}));week=sunday(parseDate(date));$('amount').value='';message('Payment saved to the shared ledger.');await load()})};
-$('prev').onclick=()=>{week=plus(week,-7);render()};$('next').onclick=()=>{week=plus(week,7);render()};$('current').onclick=()=>{week=sunday(new Date());render()};
-$('export').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';let rows=[['Type','Date','Trip','Distance km','Price CAD/L','L/100 km','Amount CAD'],...state.trips.map(r=>['Trip',r.date,r.note,r.km,r.price,r.rate,(r.cents/100).toFixed(2)]),...state.payments.map(r=>['Payment',r.date,'','','','',(r.cents/100).toFixed(2)])];let blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gastrack.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&familyId)action(load)});
-window.addEventListener('focus',()=>{if(familyId)action(load)});
-if(client){client.auth.getSession().then(r=>setup(r.data.session)).catch(e=>{$('accountStatus').textContent=e.message});client.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN'&&s?.user.id!==session?.user.id)setTimeout(()=>{if(s?.user.id!==session?.user.id)setup(s)},0)})}else{$('accountStatus').textContent='Unable to load the sign-in service. Check your internet connection.'}
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1747c8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GasTrack">
+<title>GasTrack</title>
+<meta name="description" content="Work out how much gas to put back in the car: enter the odometer before driving, then the new kms and the price per litre at the pump.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0e1116);--card:light-dark(#ffffff,#181d25);--ink:light-dark(#11161d,#eef2f7);--mute:light-dark(#5d6775,#98a3b3);--line:light-dark(#dfe4ea,#2a313c);--brand:light-dark(#1747c8,#3f6fe6);--brand2:light-dark(#0f2f8a,#1c3c99);--red:light-dark(#d42f27,#ff6a5f);--chip:light-dark(#e8edf6,#232a36)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+h1{font-size:22px;font-weight:800;margin:0 0 14px;letter-spacing:-.01em}
+h2{font-size:17px;font-weight:700;margin:22px 0 8px}
+.muted{color:var(--mute)}.small{font-size:13px}
+.card{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 1px 0 var(--line)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
+.grow{flex:1}.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.btn{min-height:48px;border:0;border-radius:14px;padding:0 18px;font-weight:700;cursor:pointer;background:var(--chip)}
+.btn.primary{background:var(--brand);color:#fff}.btn.danger{background:var(--red);color:#fff}
+.btn:disabled{opacity:.6}
+.btn:focus-visible,input:focus-visible,.tab:focus-visible,.tap:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}
+input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:18px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--red);font-size:14px;margin-top:8px;min-height:1em}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.status{font-size:13px;color:var(--mute);min-height:18px;text-align:right}
+.pump{background:linear-gradient(160deg,var(--brand),var(--brand2));color:#fff;border-radius:24px;padding:20px;position:relative;overflow:hidden}
+.pump::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)}
+.pump .lbl{font-size:15px;opacity:.9;font-weight:700}
+.pump .big{font-size:clamp(48px,15vw,68px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+.pump .sub{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(0,0,0,.18);border-radius:14px;padding:10px 12px}
+.pump .sub b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.pump .sub span{font-size:12px;opacity:.85}
+.warn{background:light-dark(#fff3cd,#3a3214);color:light-dark(#5c4600,#f3dd8f);border-radius:14px;padding:12px 14px;margin-top:12px}
+.step{font-weight:800;font-size:17px;color:var(--brand)}
+.empty{padding:22px 8px;text-align:center;color:var(--mute)}
+.tap{cursor:pointer}
+.sheetBtns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:14px}
+.how li{margin-bottom:6px}
+.sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px)}
+.sheet h3{margin:0 0 4px;font-size:19px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.tabs div{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:560px}
+.tab{background:none;border:0;min-height:58px;font-size:12px;font-weight:700;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current=page]{color:var(--brand)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top"><h1>GasTrack</h1><div class="status" id="status" role="status"></div></div>
+
+<section id="v-home">
+  <div class="pump" aria-live="polite">
+    <div class="lbl" id="pLbl">Gas to put in</div>
+    <div class="big" id="pBig">—</div>
+    <div class="sub">
+      <div><b id="pA">—</b><span id="pAl">litres</span></div>
+      <div><b id="pB">—</b><span id="pBl">km driven</span></div>
+    </div>
+  </div>
+  <div class="warn" id="ecoWarn" hidden>Set the car's fuel economy first.<br><button class="btn" data-go="setup" style="margin-top:8px">Go to Setup</button></div>
+
+  <div class="card" style="margin-top:12px">
+    <div id="odoStart">
+      <div class="step">Step 1 · Before driving</div>
+      <label for="oStart">Kms on the odometer</label>
+      <input id="oStart" inputmode="numeric" placeholder="45210" autocomplete="off">
+      <div class="err" id="oStartErr"></div>
+      <button type="button" class="btn primary" id="oStartBtn" style="width:100%">Start</button>
+    </div>
+    <div id="odoEnd" hidden>
+      <div class="step">Step 2 · At the gas station</div>
+      <div class="small muted" id="oSince"></div>
+      <div class="two">
+        <div><label for="oEnd">Kms on the odometer</label><input id="oEnd" inputmode="numeric" autocomplete="off"></div>
+        <div><label for="oPrice">Price per litre</label><input id="oPrice" inputmode="decimal" placeholder="1.459" autocomplete="off"></div>
+      </div>
+      <div class="err" id="oErr"></div>
+      <div class="sheetBtns"><button type="button" class="btn" id="oUndo">Undo start</button><button type="button" class="btn primary" id="oSave">Done, I filled up</button></div>
+    </div>
+  </div>
+  <button type="button" class="btn" id="clearBtn" style="width:100%;margin-top:12px">Clear screen</button>
+  <p class="small muted" style="text-align:center;margin:6px 0 0">Clears the numbers on this screen. Fill-up history is kept.</p>
+</section>
+
+<section id="v-history" hidden>
+  <h2 style="margin-top:0">Fill-ups</h2>
+  <div class="small muted" id="hTotal"></div>
+  <div class="card" id="hList" style="margin-top:8px"></div>
+  <p class="small muted">Tap a fill-up to delete it.</p>
+</section>
+
+<section id="v-setup" hidden>
+  <h2 style="margin-top:0">Car's fuel economy</h2>
+  <div class="card">
+    <div class="muted small" id="ecoNow">Not set yet.</div>
+    <form id="ecoForm">
+      <label for="rL">Litres per 100 km</label>
+      <input id="rL" inputmode="decimal" placeholder="9.5" required>
+      <div class="err" id="rErr"></div>
+      <button class="btn primary" style="width:100%;margin-top:6px">Save</button>
+    </form>
+    <p class="small muted">Find it in the car's trip computer or manual. A higher number means more gas per km.</p>
+  </div>
+  <h2>How it works</h2>
+  <div class="card how small">
+    <ol style="padding-left:18px;margin:4px 0">
+      <li>Before driving, type the kms on the odometer and tap Start.</li>
+      <li>At the gas station, type the new kms and the price per litre on the pump.</li>
+      <li>The big number shows how much gas to put in, in dollars and litres.</li>
+      <li>Tap "Done, I filled up" to save it and get ready for the next drive.</li>
+    </ol>
+    <p class="muted" style="margin:8px 0 0">Everything is saved only on this phone, in this browser. Clearing the browser's data or website data erases it. Tip: use "Add to Home Screen" to open GasTrack like an app.</p>
+  </div>
+</section>
+
+<div class="sheetBg" id="delSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="delH">
+    <h3 id="delH">Delete this fill-up?</h3>
+    <p class="muted" id="delText"></p>
+    <div class="sheetBtns"><button type="button" class="btn" data-close>Keep</button><button type="button" class="btn danger" id="delGo">Delete</button></div>
+  </div>
+</div>
+
+<nav class="tabs"><div>
+  <button class="tab" data-go="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M6 3h9v18H6zM15 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M9 7h3"/></svg>Fill up</button>
+  <button class="tab" data-go="history"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</button>
+  <button class="tab" data-go="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Setup</button>
+</div></nav>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const money = n => (Number(n)||0).toLocaleString("en-CA",{style:"currency",currency:"CAD"});
+const num = t => { const v = parseFloat(String(t).replace(",",".").replace("$","")); return isFinite(v) && v > 0 ? v : null; };
+const odoNum = t => { const v = parseFloat(String(t).replace(/[,\s]/g,"").replace(/km$/i,"")); return isFinite(v) && v >= 0 ? v : null; };
+const kmFmt = n => Math.round(n).toLocaleString("en-CA");
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [y,m,d] = String(s).split("-").map(Number); return new Date(y, m-1, d); };
+const today = () => ymd(new Date());
+const fmtDay = s => parseYmd(s).toLocaleDateString("en-CA",{weekday:"short",month:"short",day:"numeric"});
+const fmtShort = s => parseYmd(s).toLocaleDateString("en-CA",{month:"short",day:"numeric"});
+const rid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+
+/* ---------- storage: this browser only ---------- */
+const KEY = "gastrack:v1";
+const S = { trips:[], l100:9.5, odo:null };
+let canSave = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (saved && typeof saved === "object") {
+    if (Array.isArray(saved.trips)) S.trips = saved.trips.filter(t => t && t.date && isFinite(t.km) && isFinite(t.cost));
+    if (+saved.l100 > 0) S.l100 = +saved.l100;
+    if (saved.odo && isFinite(saved.odo.start) && saved.odo.date) S.odo = saved.odo;
+  }
+} catch { canSave = false; }
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+  catch { $("status").textContent = "Can't save on this browser."; return false; }
+}
+if (!canSave) $("status").textContent = "Saving is off in this browser.";
+const litresOf = t => isFinite(t.litres) ? +t.litres : t.km * t.l100 / 100;
+
+/* ---------- navigation ---------- */
+const views = ["home","history","setup"];
+function go(v){
+  views.forEach(n => $("v-"+n).hidden = n !== v);
+  document.querySelectorAll(".tab").forEach(t => t.dataset.go === v ? t.setAttribute("aria-current","page") : t.removeAttribute("aria-current"));
+  window.scrollTo(0,0);
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"); if (g) go(g.dataset.go);
+  if (e.target.closest("[data-close]") || e.target.classList.contains("sheetBg")) $("delSheet").hidden = true;
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("delSheet").hidden = true; });
+
+/* ---------- maths ---------- */
+function calc(){
+  const o = S.odo, l100 = S.l100; if (!o || !l100) return null;
+  const end = odoNum($("oEnd").value), price = num($("oPrice").value);
+  if (end == null || end <= o.start || !price) return null;
+  const km = end - o.start, litres = km * l100 / 100;
+  return { km, litres, price, l100, end, cost: Math.round(litres * price * 100) / 100 };
+}
+function setPump(lbl, big, a, al, b, bl){ $("pLbl").textContent = lbl; $("pBig").textContent = big; $("pA").textContent = a; $("pAl").textContent = al; $("pB").textContent = b; $("pBl").textContent = bl; }
+let odoShown, cleared = false;
+function renderPump(){
+  const o = S.odo, c = calc();
+  if (c) return setPump("Put this much gas in", money(c.cost), `${c.litres.toFixed(1)} L`, "litres", `${kmFmt(c.km)} km`, "driven since Start");
+  if (o) return setPump("Gas to put in", "—", `${kmFmt(o.start)}`, `km at Start, ${fmtShort(o.date)}`, "—", "enter kms and price below");
+  const last = [...S.trips].sort((a,b) => (b.at||0) - (a.at||0))[0];
+  if (last && !cleared) return setPump(`Last fill-up, ${fmtDay(last.date)}`, money(last.cost), `${litresOf(last).toFixed(1)} L`, "litres", `${kmFmt(last.km)} km`, "driven");
+  setPump("Gas to put in", "—", "—", "litres", "—", "km driven");
+}
+function lastEnd(){ let b = null; for (const t of S.trips) if (isFinite(t.odoEnd) && (!b || (t.at||0) > (b.at||0))) b = t; return b ? +b.odoEnd : null; }
+
+/* ---------- render ---------- */
+function render(){
+  $("ecoWarn").hidden = !!S.l100;
+  const open = S.odo;
+  $("odoStart").hidden = !!open; $("odoEnd").hidden = !open;
+  const key = open ? "end:" + open.at : "start";
+  if (key !== odoShown) {
+    odoShown = key;
+    if (open) { $("oSince").textContent = `Started at ${kmFmt(open.start)} km on ${fmtDay(open.date)}.`; $("oEnd").value = ""; $("oPrice").value = ""; $("oErr").textContent = ""; }
+    else { const last = lastEnd(); if (!cleared && !$("oStart").value && last != null) $("oStart").value = Math.round(last); $("oStartErr").textContent = ""; }
+  }
+  renderPump();
+
+  const list = [...S.trips].sort((a,b) => b.date.localeCompare(a.date) || (b.at||0) - (a.at||0));
+  const mo = today().slice(0,7), thisMo = list.filter(t => t.date.slice(0,7) === mo);
+  $("hTotal").textContent = list.length ? `This month: ${money(thisMo.reduce((a,t)=>a+t.cost,0))} · ${thisMo.reduce((a,t)=>a+litresOf(t),0).toFixed(1)} L · ${kmFmt(thisMo.reduce((a,t)=>a+t.km,0))} km` : "";
+  $("hList").innerHTML = list.length ? list.map(t => `<div class="row tap" tabindex="0" role="button" data-del="${esc(t.id)}">
+      <div class="grow"><b>${esc(fmtDay(t.date))}</b><div class="small muted">${esc(kmFmt(t.km))} km · ${esc(litresOf(t).toFixed(1))} L · $${esc(Number(t.price).toFixed(3))}/L</div></div>
+      <div class="num"><b>${esc(money(t.cost))}</b></div></div>`).join("")
+    : `<div class="empty">No fill-ups yet.</div>`;
+
+  $("ecoNow").textContent = S.l100 ? `Now: ${S.l100} L/100 km` : "Not set yet.";
+  if (S.l100 && !$("rL").value && document.activeElement !== $("rL")) $("rL").value = S.l100;
+}
+
+/* ---------- actions ---------- */
+$("oEnd").addEventListener("input", renderPump); $("oPrice").addEventListener("input", renderPump);
+$("oStartBtn").onclick = () => {
+  const v = odoNum($("oStart").value);
+  if (v == null || v < 1) return $("oStartErr").textContent = "Enter the kms shown on the odometer.";
+  cleared = false;
+  S.odo = { start: Math.round(v*10)/10, date: today(), at: Date.now() };
+  save(); render();
+};
+$("clearBtn").onclick = () => {
+  cleared = true;
+  ["oStart","oEnd","oPrice"].forEach(i => $(i).value = "");
+  ["oStartErr","oErr"].forEach(i => $(i).textContent = "");
+  S.odo = null; save(); render();
+};
+$("oUndo").onclick = () => { S.odo = null; save(); render(); };
+$("oSave").onclick = () => {
+  const o = S.odo; if (!o) return;
+  const end = odoNum($("oEnd").value), price = num($("oPrice").value);
+  if (!S.l100) return $("oErr").textContent = "Set the car's fuel economy in Setup first.";
+  if (end == null) return $("oErr").textContent = "Enter the kms on the odometer now.";
+  if (end <= o.start) return $("oErr").textContent = `It needs to be more than the Start (${kmFmt(o.start)} km).`;
+  if (end - o.start > 5000) return $("oErr").textContent = "That's over 5,000 km. Check the number.";
+  if (!price) return $("oErr").textContent = "Enter the price per litre from the pump.";
+  if (price < 0.8 || price > 3) return $("oErr").textContent = "Enter the price per litre, like 1.459.";
+  const c = calc(); if (!c) return;
+  S.trips.push({ id: rid(), date: today(), km: Math.round(c.km*10)/10, litres: Math.round(c.litres*100)/100, l100: c.l100, price, cost: c.cost,
+    odoStart: o.start, odoEnd: end, startDate: o.date, at: Date.now() });
+  S.odo = null;
+  $("oStart").value = Math.round(end);
+  save(); render();
+};
+$("ecoForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const l100 = num($("rL").value);
+  if (!l100 || l100 > 40) return $("rErr").textContent = "Enter litres per 100 km, like 9.5.";
+  S.l100 = l100; save(); render(); $("rErr").textContent = "Saved.";
+});
+
+let pendingDel = null;
+function askDel(row){
+  const t = S.trips.find(x => x.id === row.dataset.del); if (!t) return;
+  pendingDel = t.id;
+  $("delText").textContent = `${fmtDay(t.date)}: ${kmFmt(t.km)} km, ${money(t.cost)}`;
+  $("delSheet").hidden = false;
+}
+$("hList").addEventListener("click", e => { const r = e.target.closest("[data-del]"); if (r) askDel(r); });
+$("hList").addEventListener("keydown", e => { const r = e.target.closest("[data-del]"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); askDel(r); } });
+$("delGo").onclick = () => { if (pendingDel) { S.trips = S.trips.filter(t => t.id !== pendingDel); save(); render(); } $("delSheet").hidden = true; pendingDel = null; };
+
+render();
+}
+</script>
+</body>
+</html>
